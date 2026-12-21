@@ -149,13 +149,13 @@ String _webValues(WebConfig? web, Config fallback) {
       ? web!.effectiveShortName
       : name;
 
-  return '''    appName: '$name',
-    shortName: '$shortName',''';
+  return '''    appName: ${name.dartLiteral},
+    shortName: ${shortName.dartLiteral},''';
 }
 
 String _platformValues(Config config) {
-  return '''    id: '${config.bundleId}',
-    appName: '${config.name}',
-    scheme: '${config.scheme.hasValue ? config.scheme : 'null'}',
-    appLink: '${config.appLink.hasValue ? config.appLink : 'null'}',''';
+  return '''    id: ${config.bundleId.dartLiteral},
+    appName: ${config.name.dartLiteral},
+    scheme: ${(config.scheme.hasValue ? config.scheme : 'null').dartLiteral},
+    appLink: ${(config.appLink.hasValue ? config.appLink : 'null').dartLiteral},''';
 }

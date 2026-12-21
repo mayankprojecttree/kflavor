@@ -13,6 +13,9 @@ All notable changes to this project will be documented in this file.
   - VS Code (Chrome launch configs plus `kflavor: web <flavor>` tasks) and Android Studio `<flavor> (web)` run
     configurations.
   - Android/iOS splash generation no longer touches `web/`.
+  - Logs when web files are generated from `kflavor/web/base/`, and warns when edits in `web/` are overwritten.
+- Names and other values containing quotes, `$` or `\` no longer break the generated `flavors.dart` or Android
+  Gradle files, and values containing `: ` or ` #` no longer break the iOS project spec.
 - `--file` passed after a subcommand (`kflavor configure --file x.yaml`) is now honoured.
 - Updated dependencies to their latest versions: `xml` 7, `yaml` 3.1.4 and `flutter_native_splash` 2.4.8.
   `build_runner` keeps a wide range (`^2.10.5`) so apps using `injectable_generator` 3 still resolve.

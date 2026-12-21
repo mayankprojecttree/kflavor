@@ -3,11 +3,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kflavor/src/config/loader.dart';
+import 'package:kflavor/src/logging/logger.dart';
 import 'package:kflavor/src/model/config.dart';
 import 'package:kflavor/src/processors/flavor_generator.dart';
 import 'package:kflavor/src/processors/ide/android_studio/android_studio_config.dart';
 import 'package:kflavor/src/processors/ide/vscode/visual_studio_config.dart';
 import 'package:kflavor/src/processors/web/web_processor.dart';
+import 'package:logging/logging.dart';
 
 const _index = '''<!DOCTYPE html>
 <html>
@@ -298,6 +300,34 @@ void main() {
       expect(prodIndex, contains('A new Flutter project.'));
     });
 
+    test('warns only when edits in web/ are overwritten', () async {
+      Directory(webDir).createSync();
+      File('$webDir/index.html').writeAsStringSync(_index);
+
+      final warnings = <String>[];
+      final infos = <String>[];
+      final subscription = log.onRecord.listen((record) {
+        if (record.level == Level.WARNING) warnings.add(record.message);
+        if (record.level == Level.INFO) infos.add(record.message);
+      });
+      addTearDown(subscription.cancel);
+
+      await generateWeb(_flavored);
+      expect(infos.single, contains('Saved web/ to $baseWebDir/'));
+      await generateWeb(_flavored);
+      expect(infos.last, contains('from $baseWebDir/, not web/'));
+      applyWebFlavor(_flavored, 'prod');
+      expect(warnings, isEmpty);
+
+      File('$webDir/index.html').writeAsStringSync('edited');
+      applyWebFlavor(_flavored, 'dev');
+      expect(warnings.single, contains('index.html'));
+
+      File('$webDir/index.html').writeAsStringSync('edited');
+      await generateWeb(_flavored);
+      expect(warnings, hasLength(2));
+    });
+
     test('vscode adds chrome configs and flavor tasks', () {
       Directory('.vscode').createSync();
       File('.vscode/tasks.json').writeAsStringSync(
@@ -332,6 +362,7 @@ void main() {
 
       expect(labels, contains('build'));
       expect(labels, isNot(contains('${webTaskPrefix}old')));
+      expect(tasks.last['args'], ['run', 'kflavor', 'web', '--flavor', 'prod']);
       expect(
         labels,
         containsAll(['${webTaskPrefix}dev', '${webTaskPrefix}prod']),

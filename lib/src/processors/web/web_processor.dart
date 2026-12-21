@@ -51,6 +51,16 @@ Future<void> generateWeb(KConfig config) async {
       }
       if (!Directory(baseWebDir).existsSync()) {
         copyWebFlavorFiles(from: webDir, to: baseWebDir);
+        log.info(
+          'Saved $webDir/ to $baseWebDir/. Edit shared web files there from '
+          'now on; changes made in $webDir/ are overwritten.',
+        );
+      } else {
+        log.info(
+          'Generating web files from $baseWebDir/, not $webDir/. Edit shared '
+          'web files there.',
+        );
+        _warnEditedWebFiles();
       }
       for (final flavor in config.flavors) {
         copyWebFlavorFiles(from: baseWebDir, to: webDir, replace: false);
@@ -89,8 +99,41 @@ void applyWebFlavor(KConfig config, String flavor) {
     );
   }
 
+  _warnEditedWebFiles();
   copyWebFlavorFiles(from: source.path, to: webDir, replace: false);
   log.fine('web switched to "$flavor" flavor');
+}
+
+/// Warn about files in `web/` that are about to be overwritten.
+void _warnEditedWebFiles() {
+  final edited = editedWebFiles();
+  if (edited.isEmpty) return;
+
+  log.warning(
+    'Overwriting changes made in $webDir/: ${edited.join(', ')}. '
+    'To keep such changes, make them in $baseWebDir/ and run '
+    '`dart run kflavor generate`.',
+  );
+}
+
+/// Files in `web/` that match no saved copy in `kflavor/web/`, meaning they
+/// were edited after kflavor wrote them.
+List<String> editedWebFiles() {
+  final root = Directory(flavorWebDir);
+  if (!root.existsSync()) return [];
+  final saved = root.listSync().whereType<Directory>().toList();
+
+  return webFlavorFiles.where((name) {
+    final file = File('$webDir/$name');
+    if (!file.existsSync()) return false;
+
+    final content = base64.encode(file.readAsBytesSync());
+    return !saved.any((dir) {
+      final copy = File('${dir.path}/$name');
+      return copy.existsSync() &&
+          base64.encode(copy.readAsBytesSync()) == content;
+    });
+  }).toList();
 }
 
 /// Copy the per-flavor web files from [from] to [to].

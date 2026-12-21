@@ -118,6 +118,7 @@ flavors:
 and `splash/` to `kflavor/web/<flavor>/` and applies the first flavor to `web/`. Every flavor is generated
 from `kflavor/web/base/` (captured from `web/` on the first run): edit `index.html` / `manifest.json` there
 for changes shared by all flavors, then run `generate` again. Commit `kflavor/web/`.
+Edits made directly in `web/` to these files are overwritten; kflavor logs a warning when that happens.
 
 ```sh
 dart run kflavor web --flavor dev
@@ -130,6 +131,9 @@ flutter build web --dart-define=FLAVOR=prod
 In code, `KFlavor.current` works on every platform and `KFlavor.current?.web` gives `appName` and
 `shortName`. VS Code web launch configs run `kflavor web` automatically; in Android Studio run
 `dart run kflavor web --flavor <flavor>` first, pick Chrome and use the `<flavor> (web)` configuration.
+
+If your config is not `flavors.yaml`, add `--file path/to/config.yaml` to every `kflavor web` command. The
+VS Code tasks include it when you generate them with `--file`.
 
 #### Single-flavor behavior
 

@@ -5,6 +5,7 @@ import 'package:kflavor/src/logging/logger.dart';
 import 'package:kflavor/src/model/config.dart';
 import 'package:kflavor/src/processors/flavor_generator.dart';
 import 'package:kflavor/src/processors/web/web_processor.dart';
+import 'package:kflavor/src/utils/string_utils.dart';
 
 /// Label prefix of the `.vscode/tasks.json` tasks that switch web flavors.
 const webTaskPrefix = 'kflavor: web ';
@@ -19,8 +20,9 @@ const webTaskPrefix = 'kflavor: web ';
 /// When [web] is true (default: the project has `web/index.html`) and flavors
 /// are present, Chrome Run/Debug entries are added per flavor. Each one runs
 /// a `kflavor: web <flavor>` task from `.vscode/tasks.json` first to copy
-/// that flavor's web files into `web/`.
-void generateVSCodeRunConfig(KConfig config, {bool? web}) {
+/// that flavor's web files into `web/`. [filePath] is the custom config file
+/// (`--file`), passed on to those tasks.
+void generateVSCodeRunConfig(KConfig config, {bool? web, String? filePath}) {
   final includeWeb = web ?? hasWebPlatform;
   final dir = Directory('.vscode');
   if (!dir.existsSync()) {
@@ -101,7 +103,7 @@ void generateVSCodeRunConfig(KConfig config, {bool? web}) {
           {..._webLaunch('Debug $flavor (web)', flavor), 'noDebug': false},
         ]);
       }
-      _writeWebTasks(flavors);
+      _writeWebTasks(flavors, filePath);
     }
   }
 
@@ -122,7 +124,7 @@ Map<String, dynamic> _webLaunch(String name, String flavor) => {
 
 /// Write one `kflavor: web <flavor>` task per flavor into
 /// `.vscode/tasks.json`, keeping every other task.
-void _writeWebTasks(List<String> flavors) {
+void _writeWebTasks(List<String> flavors, String? filePath) {
   final file = File('.vscode/tasks.json');
   Map<String, dynamic> tasksConfig = {'version': '2.0.0', 'tasks': []};
 
@@ -144,7 +146,15 @@ void _writeWebTasks(List<String> flavors) {
     tasks.add({
       'label': '$webTaskPrefix$flavor',
       'type': 'shell',
-      'command': 'dart run kflavor web --flavor $flavor',
+      'command': 'dart',
+      'args': [
+        ...['run', 'kflavor', 'web', '--flavor', flavor],
+        if (filePath.hasValue) ...[
+          '--file',
+          // Quoted by VS Code for the user's shell, so spaces are safe.
+          {'value': filePath, 'quoting': 'strong'},
+        ],
+      ],
       'problemMatcher': [],
     });
   }
